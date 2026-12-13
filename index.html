@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SemSite — radar de negócios sem site</title>
+<meta name="description" content="Encontre restaurantes, barbearias, clínicas e lojas da sua cidade que ainda não têm site. Dados abertos do OpenStreetMap.">
+<meta name="theme-color" content="#f4f6f8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230f766e'/%3E%3Cpath d='M9 23 23 9' stroke='%23fff' stroke-width='3.4' stroke-linecap='round'/%3E%3Ccircle cx='11' cy='11' r='2.6' fill='%23fff'/%3E%3Ccircle cx='21' cy='21' r='2.6' fill='%23fff'/%3E%3C/svg%3E">
+</head>
+<body>
+<a class="skip" href="#main">Pular para o conteúdo</a>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#/radar" aria-label="SemSite, início">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="26" height="26"><rect width="32" height="32" rx="9" fill="currentColor"/><path d="M9 23 23 9" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><circle cx="11" cy="11" r="2.4" fill="#fff"/><circle cx="21" cy="21" r="2.4" fill="#fff"/></svg>
+      </span>
+      <span class="brand-text">
+        <span class="brand-name">SemSite</span>
+        <span class="brand-sub">radar local</span>
+      </span>
+    </a>
+
+    <nav class="nav" aria-label="Principal">
+      <a href="#/radar" data-nav="radar">Radar</a>
+      <a href="#/salvos" data-nav="salvos">Salvos <span class="nav-count" id="nav-saved-count" hidden>0</span></a>
+      <a href="#/historico" data-nav="historico">Histórico</a>
+      <a href="#/ajuda" data-nav="ajuda">Como funciona</a>
+    </nav>
+
+    <div class="topbar-meta">
+      <span class="pill pill-quiet" title="Fonte dos dados">
+        <span class="dot"></span> OpenStreetMap
+      </span>
+    </div>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+
+  <!-- ============================== RADAR ============================== -->
+  <section class="page" id="page-radar">
+    <div class="intro">
+      <p class="eyebrow">Prospecção local</p>
+      <h1>Quem ainda não tem site,<br><em>no seu mapa.</em></h1>
+      <p class="lede">
+        Varra uma cidade e veja negócios reais do OpenStreetMap: nome, telefone, endereço,
+        redes sociais e a situação do site. Feito para quem vende presença digital.
+      </p>
+      <ul class="intro-points">
+        <li>Sem cadastro e sem chave de API</li>
+        <li>Contato direto por WhatsApp ou telefone</li>
+        <li>Exportação em CSV</li>
+      </ul>
+    </div>
+
+    <form class="search-card" id="search-form" novalidate>
+      <div class="search-grid">
+        <label class="field field-city">
+          <span class="field-label">Cidade <span class="optional">opcional</span></span>
+          <span class="input-shell">
+            <span class="input-icon" data-icon="pin"></span>
+            <input id="f-city" name="city" type="text" placeholder="Em branco = estado todo" autocomplete="off">
+          </span>
+        </label>
+
+        <label class="field field-uf">
+          <span class="field-label">Estado</span>
+          <span class="input-shell">
+            <select id="f-state" name="state" aria-label="Estado"></select>
+          </span>
+        </label>
+
+        <label class="field field-source">
+          <span class="field-label">Fonte</span>
+          <span class="input-shell">
+            <select id="f-source" name="source" aria-label="Fonte de busca">
+              <option value="osm" selected>OpenStreetMap</option>
+              <option value="both">OSM + Google Maps</option>
+              <option value="google">Só Google Maps</option>
+            </select>
+          </span>
+        </label>
+
+        <label class="field field-term">
+          <span class="field-label">Termo livre <span class="optional">opcional</span></span>
+          <span class="input-shell">
+            <span class="input-icon" data-icon="search"></span>
+            <input id="f-term" name="term" type="text" placeholder="Ex.: pizzaria, Pet Shop…" autocomplete="off">
+          </span>
+        </label>
+
+        <button class="btn btn-primary btn-search" type="submit" id="btn-search">
+          <span data-icon="scan"></span> Buscar
+        </button>
+      </div>
+
+      <div class="chips" id="category-chips" role="group" aria-label="Segmento"></div>
+
+      <p class="search-hint" id="search-hint">
+        Cidade em branco varre o estado inteiro e pode levar vários minutos. Na cidade, a varredura completa leva de 30 a 60 segundos.
+      </p>
+    </form>
+
+    <div class="runner" id="runner" hidden>
+      <div class="runner-top">
+        <div class="runner-status">
+          <span class="spinner" aria-hidden="true"></span>
+          <div>
+            <p class="runner-phase" id="runner-phase">Preparando…</p>
+            <p class="runner-sub" id="runner-sub">Consultando dados abertos</p>
+          </div>
+        </div>
+        <div class="runner-right">
+          <span class="runner-time" id="runner-time">0 s</span>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-cancel">Cancelar</button>
+        </div>
+      </div>
+      <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="runner-bar">
+        <span id="runner-fill"></span>
+      </div>
+    </div>
+
+    <div class="alert" id="search-alert" hidden></div>
+
+    <section class="results" id="results" hidden>
+      <div class="stats" id="stats"></div>
+
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <span class="input-shell input-compact">
+            <span class="input-icon" data-icon="search"></span>
+            <input id="f-filter-text" type="search" placeholder="Filtrar por nome, bairro, telefone…" aria-label="Filtrar resultados">
+          </span>
+          <div class="toggle-group" id="filter-toggles">
+            <button type="button" class="toggle" data-filter="noSite" aria-pressed="true"><span data-icon="slash"></span> Sem site</button>
+            <button type="button" class="toggle" data-filter="phone" aria-pressed="false"><span data-icon="phone"></span> Com telefone</button>
+            <button type="button" class="toggle" data-filter="social" aria-pressed="false"><span data-icon="instagram"></span> Com rede</button>
+            <button type="button" class="toggle" data-filter="email" aria-pressed="false"><span data-icon="mail"></span> Com e-mail</button>
+          </div>
+        </div>
+        <div class="toolbar-right">
+          <label class="select-shell">
+            <span class="sr-only">Ordenar</span>
+            <select id="f-sort">
+              <option value="score">Maior pontuação</option>
+              <option value="name">Nome (A–Z)</option>
+              <option value="contact">Mais contato</option>
+            </select>
+          </label>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-export"><span data-icon="download"></span> CSV</button>
+        </div>
+      </div>
+
+      <p class="list-meta" id="list-meta" aria-live="polite"></p>
+
+      <div class="table-head" aria-hidden="true">
+        <span></span>
+        <span>Negócio</span>
+        <span>Contato</span>
+        <span>Endereço</span>
+        <span>Situação</span>
+        <span class="th-score">Pontuação</span>
+      </div>
+
+      <div class="list" id="list"></div>
+
+      <div class="empty" id="results-empty" hidden>
+        <p class="empty-title">Nenhum resultado com esses filtros</p>
+        <p class="empty-text">Relaxe um filtro ou tente outro segmento.</p>
+        <button type="button" class="btn btn-ghost" id="btn-clear-filters">Limpar filtros</button>
+      </div>
+
+      <p class="source-note" id="source-note"></p>
+    </section>
+
+    <section class="blank" id="blank">
+      <div class="blank-grid">
+        <article>
+          <span class="blank-num">01</span>
+          <h3>Escolha a cidade</h3>
+          <p>Qualquer município do Brasil. A base vem do OpenStreetMap, atualizada pela comunidade.</p>
+        </article>
+        <article>
+          <span class="blank-num">02</span>
+          <h3>Filtre o filé</h3>
+          <p>“Sem site” já vem ligado. Ligue “com telefone” para falar com quem dá para contatar hoje.</p>
+        </article>
+        <article>
+          <span class="blank-num">03</span>
+          <h3>Salve e exporte</h3>
+          <p>Marque os leads, anote o estágio do contato e leve a lista para o CSV.</p>
+        </article>
+      </div>
+    </section>
+  </section>
+
+  <!-- ============================== SALVOS ============================== -->
+  <section class="page" id="page-salvos" hidden>
+    <div class="page-head">
+      <div>
+        <p class="eyebrow">Seu pipeline</p>
+        <h2>Leads salvos</h2>
+        <p class="lede lede-small">Ficam neste navegador. Marque o estágio do contato e exporte quando quiser.</p>
+      </div>
+      <div class="page-head-actions">
+        <button type="button" class="btn btn-ghost" id="btn-saved-export"><span data-icon="download"></span> CSV</button>
+        <button type="button" class="btn btn-ghost btn-danger-ghost" id="btn-saved-clear"><span data-icon="trash"></span> Limpar</button>
+      </div>
+    </div>
+
+    <div class="stats stats-saved" id="saved-stats"></div>
+
+    <div class="saved-toolbar">
+      <div class="segmented" id="saved-stages" role="group" aria-label="Filtrar estágio"></div>
+    </div>
+
+    <div class="saved-list" id="saved-list"></div>
+
+    <div class="empty empty-big" id="saved-empty" hidden>
+      <span class="empty-icon" data-icon="star"></span>
+      <p class="empty-title">Nenhum lead salvo ainda</p>
+      <p class="empty-text">Abra um resultado no radar e toque em “Salvar lead”.</p>
+      <a class="btn btn-primary" href="#/radar">Ir para o radar</a>
+    </div>
+  </section>
+
+  <!-- ============================== HISTÓRICO ============================== -->
+  <section class="page" id="page-historico" hidden>
+    <div class="page-head">
+      <div>
+        <p class="eyebrow">Memória de busca</p>
+        <h2>Histórico</h2>
+        <p class="lede lede-small">As últimas varreduras feitas neste navegador.</p>
+      </div>
+      <button type="button" class="btn btn-ghost btn-danger-ghost" id="btn-history-clear"><span data-icon="trash"></span> Limpar</button>
+    </div>
+    <div class="history-list" id="history-list"></div>
+    <div class="empty empty-big" id="history-empty" hidden>
+      <span class="empty-icon" data-icon="clock"></span>
+      <p class="empty-title">Sem buscas por aqui</p>
+      <p class="empty-text">Cada varredura concluída aparece nesta lista.</p>
+      <a class="btn btn-primary" href="#/radar">Fazer a primeira busca</a>
+    </div>
+  </section>
+
+  <!-- ============================== AJUDA ============================== -->
+  <section class="page" id="page-ajuda" hidden>
+    <div class="page-head">
+      <div>
+        <p class="eyebrow">Transparência</p>
+        <h2>Como o SemSite funciona</h2>
+        <p class="lede lede-small">O que cada etiqueta significa e de onde vêm os dados.</p>
+      </div>
+    </div>
+
+    <div class="help-grid">
+      <article class="help-card">
+        <h3>De onde vêm os negócios</h3>
+        <p>Do OpenStreetMap, o mapa aberto mantido por voluntários: a cidade (ou o estado) é localizada pelo Nominatim e os pontos são lidos pela API Overpass. Opcionalmente, dá para mesclar com o Google Maps via Places API — nesse caso duplicados são agrupados por nome, telefone e localização. Se a cidade ficar em branco, a procura cobre o estado inteiro e pode levar vários minutos.</p>
+      </article>
+      <article class="help-card">
+        <h3>“Sem site” não é garantia</h3>
+        <p>Significa que o registro no mapa não tem site cadastrado. O negócio pode ter site fora do mapa. Trate como pista de prospecção, não como fato consumado.</p>
+      </article>
+      <article class="help-card">
+        <h3>Situação do site</h3>
+        <ul class="help-list">
+          <li><span class="badge badge-none">Sem site</span> não há site no registro.</li>
+          <li><span class="badge badge-ok">Site ativo</span> respondeu normalmente.</li>
+          <li><span class="badge badge-warn">Parked / construção</span> domínio parado ou em obra.</li>
+          <li><span class="badge badge-dead">Site com erro</span> não respondeu.</li>
+          <li><span class="badge badge-muted">Não verificado</span> fora do limite da rodada.</li>
+        </ul>
+      </article>
+      <article class="help-card">
+        <h3>Pontuação do lead</h3>
+        <p>De 0 a 100. Sobe com ausência de site, telefone, e-mail, redes sociais, horário e endereço completos; cai quando o site está ativo. <strong>Alta</strong> ≥ 70, <strong>média</strong> 45–69, <strong>baixa</strong> abaixo disso.</p>
+      </article>
+      <article class="help-card">
+        <h3>Limites e privacidade</h3>
+        <p>As APIs públicas do OpenStreetMap têm limite de uso. O SemSite guarda cache por alguns minutos e evita repetir consultas. Salvos e histórico ficam só no seu navegador.</p>
+      </article>
+      <article class="help-card">
+        <h3>Contato responsável</h3>
+        <p>Use os dados para uma abordagem honesta e personalizada. Respeite pedidos de não contato e a LGPD. A ferramenta mostra o que é público no mapa, não uma lista de e-mails comprada.</p>
+      </article>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="foot-inner">
+    <span>SemSite · dados © colaboradores do OpenStreetMap (ODbL)</span>
+    <span class="foot-links">
+      <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">Licença dos dados</a>
+      <a href="#/ajuda">Como funciona</a>
+    </span>
+  </div>
+</footer>
+
+<!-- drawer -->
+<div class="drawer-wrap" id="drawer-wrap" hidden>
+  <div class="drawer-scrim" id="drawer-scrim"></div>
+  <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" tabindex="-1">
+    <header class="drawer-head">
+      <div class="drawer-head-main">
+        <p class="drawer-kicker" id="drawer-kicker"></p>
+        <h2 id="drawer-title"></h2>
+        <div class="drawer-badges" id="drawer-badges"></div>
+      </div>
+      <button type="button" class="icon-btn" id="drawer-close" aria-label="Fechar"><span data-icon="x"></span></button>
+    </header>
+    <div class="drawer-body" id="drawer-body"></div>
+    <footer class="drawer-foot" id="drawer-foot"></footer>
+  </aside>
+</div>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
